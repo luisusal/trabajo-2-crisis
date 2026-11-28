@@ -159,10 +159,10 @@ static void recoger_hijos_no_bloqueante(int n_max_procs)
             p_muerto = waitpid(-1, &estado, WNOHANG);
             if (p_muerto > 0) {
                 eliminar_hijo_vivo(p_muerto);
-                if (fd_fichero >= 0) {
-                    ajustar_vivos_fichero(fd_fichero, n_max_procs, -1, 0, NULL);
-                }
-                continue;
+//                if (fd_fichero >= 0) {
+//                    ajustar_vivos_fichero(fd_fichero, n_max_procs, -1, 0, NULL);
+//                }
+//                continue;
             }
             if (p_muerto == -1 && errno == EINTR) {
                 continue;
@@ -263,6 +263,24 @@ static int ejecutar_ciclo_hijo(int n_max_procs)
             }
         }
     }
+
+    // AÑADIR 1: Esperar a que terminen todos sus hijos (si tenía alguno)
+    int estado;
+    for (;;) {
+        pid_t p = waitpid(-1, &estado, 0);
+        if (p == -1 && errno == EINTR) {
+            continue;
+        }
+        if (p == -1) { // ya no le quedan hijos vivos
+            break;
+        }
+    }
+
+    // AÑADIR 2: Restar su propia plaza en el fichero compartido
+    if (fd_fichero >= 0) {
+        ajustar_vivos_fichero(fd_fichero, n_max_procs, -1, 0, NULL);
+    }
+
 
     // Imprimir M(<PID>) al morir
     char msg_mue[32];
@@ -431,6 +449,18 @@ int main(int argc, char *argv[])
             crear_y_arrancar_hijo(n_max_procs);
         }
     }
+
+    // Esperar a que terminen todos sus hijos antes de cerrar/borrar el fichero y salir
+    int estado;
+    for (;;) {
+        pid_t p = waitpid(-1, &estado, 0);
+        if (p == -1 && errno == EINTR) {
+            continue;
+        }
+        if (p == -1) { // ECHILD: ya no quedan hijos
+            break;
+        }
+    }   
 
     if (fd_fichero >= 0) {
         close(fd_fichero);
