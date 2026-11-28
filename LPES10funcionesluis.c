@@ -268,7 +268,7 @@ static int crear_y_arrancar_hijo(int n_max_procs)
             ajustar_vivos_fichero(fd_fichero, n_max_procs, -1, 0, NULL); //error : contador disminuye
             return -1;
         } else if (pid == 0) {
-            return ejecutar_ciclo_hijo(n_max_procs); // hace hijos RECURSIVIDAD
+            exit (ejecutar_ciclo_hijo(n_max_procs)); // hace hijos RECURSIVIDAD. exit (en vez de return) 
         }
     }
     return 0;
@@ -381,7 +381,7 @@ int main(int argc, char *argv[])
     }
 
     //srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
-    srand((unsigned int)getpid())
+    srand((unsigned int)getpid());
 
     while (!finalizar) {
         unsigned int segs = (unsigned int)(1 + (rand() % 4));
